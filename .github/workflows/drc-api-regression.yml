@@ -1,0 +1,76 @@
+name: DRC API — Regressão agendada
+
+# Roda a suíte de regressão da API DRC Global (Radar Pet) sozinha:
+# - todo dia às 09:00 BRT (12:00 UTC)
+# - a cada push que muda as coleções ou este workflow
+# - manualmente (Actions > Run workflow)
+# A chave de teste fica no Secret DRC_API_KEY (nunca neste arquivo).
+# Se alguma asserção falhar, o job fica vermelho e os resultados
+# vão para Artifacts. Só avisa no erro.
+
+on:
+  schedule:
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/drc-api-regression.yml'
+      - 'postman/**'
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    env:
+      CLIENT_ID: cli_my819gtv71ce0d65571c
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalar Newman
+        run: npm install -g newman
+
+      - name: 0/6 Reteste CT-29 — bloqueio por profissional
+        env:
+          DRC_API_KEY: ${{ secrets.DRC_API_KEY }}
+        run: newman run postman/postman-drc-api-v1-reteste-ct29.json --env-var "apiKey=$DRC_API_KEY" --reporters cli,json --reporter-json-export resultados/resultado-reteste-ct29.json
+
+      - name: 1/6 Smoke
+        if: always()
+        env:
+          DRC_API_KEY: ${{ secrets.DRC_API_KEY }}
+        run: newman run postman/postman-drc-api-v1.json --env-var "apiKey=$DRC_API_KEY" --env-var "clientId=$CLIENT_ID" --reporters cli,json --reporter-json-export resultados/resultado-smoke-reteste.json
+
+      - name: 2/6 Negativos e Bordas
+        if: always()
+        env:
+          DRC_API_KEY: ${{ secrets.DRC_API_KEY }}
+        run: newman run postman/postman-drc-api-v1-negativos-bordas-v2.json --env-var "apiKey=$DRC_API_KEY" --reporters cli,json --reporter-json-export resultados/resultado-negativos-reteste.json
+
+      - name: 3/6 Parte 3 — Serviços, Nome e Bordas
+        if: always()
+        env:
+          DRC_API_KEY: ${{ secrets.DRC_API_KEY }}
+        run: newman run postman/postman-drc-api-v1-parte-3.json --env-var "apiKey=$DRC_API_KEY" --reporters cli,json --reporter-json-export resultados/resultado-parte-3-reteste.json
+
+      - name: 4/6 Parte 4 — Mecânicos
+        if: always()
+        env:
+          DRC_API_KEY: ${{ secrets.DRC_API_KEY }}
+        run: newman run postman/postman-drc-api-v1-parte-4-mecanicos.json --env-var "apiKey=$DRC_API_KEY" --reporters cli,json --reporter-json-export resultados/resultado-parte-4-reteste.json
+
+      - name: 5/6 Parte 5 — Integração e Bordas Finais
+        if: always()
+        env:
+          DRC_API_KEY: ${{ secrets.DRC_API_KEY }}
+        run: newman run postman/postman-drc-api-v1-parte-5-corrigida-v2.json --env-var "apiKey=$DRC_API_KEY" --reporters cli,json --reporter-json-export resultados/resultado-parte-5-reteste.json
+
+      - name: Salvar resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-regressao
+          path: resultados/
