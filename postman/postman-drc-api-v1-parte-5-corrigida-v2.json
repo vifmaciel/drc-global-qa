@@ -225,7 +225,7 @@
           ]
         },
         {
-          "name": "CT-API-48c — Availability 08/01: slot 10:00 ocupado",
+          "name": "CT-API-48c — Availability 08/01: slot 10:00 continua livre (outro profissional livre)",
           "request": {
             "method": "GET",
             "header": [],
@@ -262,7 +262,7 @@
                   "const day = days.find(d => d.date === \"2027-01-08\");",
                   "const slots = (day && day.slots) || [];",
                   "const s10 = slots.find(s => s.startsAt === 1799413200000);",
-                  "pm.test(\"Slot 10:00 não está mais livre\", () => { pm.expect(s10).to.not.be.undefined; if (s10) pm.expect(s10.free).to.be.false; });"
+                  "pm.test(\"Slot 10:00 continua livre (outro profissional livre)\", () => { pm.expect(s10).to.not.be.undefined; if (s10) { pm.expect(s10.free).to.be.true; pm.expect(s10.professionalIds).to.not.include(pm.collectionVariables.get(\"professionalId\")); } });"
                 ]
               }
             }
@@ -609,7 +609,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/appointments?clientId={{clientId}}&limit=50",
+              "raw": "{{baseUrl}}/appointments?clientId={{clientId}}&limit=300",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -623,7 +623,7 @@
                 },
                 {
                   "key": "limit",
-                  "value": "50"
+                  "value": "300"
                 }
               ]
             }
