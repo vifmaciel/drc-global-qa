@@ -1,0 +1,563 @@
+{
+  "info": {
+    "_postman_id": "5d845255-d646-4e1f-b18b-144a378a7c2f",
+    "name": "DRC Global — API v1 (Radar Pet) — Reteste CT-API-29 — Bloqueio por profissional",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://drcglobal.com.br/api/v1"
+    },
+    {
+      "key": "apiKey",
+      "value": ""
+    },
+    {
+      "key": "clientId",
+      "value": ""
+    },
+    {
+      "key": "professionalId",
+      "value": ""
+    },
+    {
+      "key": "professionalId2",
+      "value": ""
+    },
+    {
+      "key": "serviceId",
+      "value": ""
+    },
+    {
+      "key": "servicePriceCents",
+      "value": ""
+    },
+    {
+      "key": "serviceDurationMin",
+      "value": ""
+    },
+    {
+      "key": "appointmentId",
+      "value": ""
+    },
+    {
+      "key": "appointmentId2",
+      "value": ""
+    },
+    {
+      "key": "appointmentId3",
+      "value": ""
+    },
+    {
+      "key": "appointmentId4",
+      "value": ""
+    },
+    {
+      "key": "appointmentId5",
+      "value": ""
+    },
+    {
+      "key": "appointmentId6",
+      "value": ""
+    },
+    {
+      "key": "appointmentId7",
+      "value": ""
+    },
+    {
+      "key": "appointmentId8",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Preparação",
+      "item": [
+        {
+          "name": "CT-29R-00a — Achar o cliente TESTE (salva clientId)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients?search=TESTE&limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "TESTE"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const list = res.data || res.clients || [];",
+                  "const t = list.find(c => (c.name || \"\").includes(\"TESTE\"));",
+                  "pm.test(\"Cliente TESTE existe\", () => pm.expect(t).to.not.be.undefined);",
+                  "if (t) pm.collectionVariables.set(\"clientId\", t.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-29R-00b — Listar profissionais (salva professionalId e professionalId2)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/professionals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "professionals"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const list = res.data || res.professionals || [];",
+                  "pm.test(\"Tem ao menos 1 profissional\", () => pm.expect(list.length).to.be.above(0));",
+                  "pm.test(\"Tem ao menos 2 profissionais\", () => pm.expect(list.length).to.be.above(1));",
+                  "if (list[0]) pm.collectionVariables.set(\"professionalId\", list[0].id);",
+                  "if (list[1]) pm.collectionVariables.set(\"professionalId2\", list[1].id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 Reteste do bloqueio por profissional",
+      "item": [
+        {
+          "name": "CT-29R-01 — Criar 07/01 10:00 com profissional 1 → 201",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments"
+              ],
+              "query": []
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\\\"startsAt\\\": \\\"2027-01-07T10:00:00-03:00\\\", \\\"clientId\\\": \\\"{{clientId}}\\\", \\\"professionalId\\\": \\\"{{professionalId}}\\\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200/201\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const a = res.data || res.appointment || res;",
+                  "if (a && a.id) pm.collectionVariables.set(\"appointmentIdR1\", a.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-29R-02 — Availability 07/01 sem filtro: 10:00 livre, só profissional 2 livre",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/availability?from=2027-01-07&to=2027-01-07",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2027-01-07"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-07"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const days = res.days || [];",
+                  "const day = days.find(d => d.date === \"2027-01-07\");",
+                  "const slots = (day && day.slots) || [];",
+                  "const s10 = slots.find(s => s.startsAt === 1799326800000);",
+                  "pm.test(\"Slot 10:00 existe e está livre\", () => { pm.expect(s10).to.not.be.undefined; if (s10) pm.expect(s10.free).to.be.true; });",
+                  "pm.test(\"Só o profissional 2 está livre\", () => { pm.expect(s10).to.not.be.undefined; if (s10) { pm.expect(s10.professionalIds).to.be.an(\"array\"); pm.expect(s10.professionalIds).to.include(pm.collectionVariables.get(\"professionalId2\")); pm.expect(s10.professionalIds).to.not.include(pm.collectionVariables.get(\"professionalId\")); } });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-29R-03 — Availability 07/01 com professionalId=prof1: 10:00 ocupado",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/availability?from=2027-01-07&to=2027-01-07&professionalId={{professionalId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2027-01-07"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-07"
+                },
+                {
+                  "key": "professionalId",
+                  "value": "{{professionalId}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const days = res.days || [];",
+                  "const day = days.find(d => d.date === \"2027-01-07\");",
+                  "const slots = (day && day.slots) || [];",
+                  "const s10 = slots.find(s => s.startsAt === 1799326800000);",
+                  "pm.test(\"Slot 10:00 ocupado para o profissional 1\", () => { pm.expect(s10).to.not.be.undefined; if (s10) pm.expect(s10.free).to.be.false; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-29R-04 — Availability 07/01 com professionalId=prof2: 10:00 livre",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/availability?from=2027-01-07&to=2027-01-07&professionalId={{professionalId2}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2027-01-07"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-07"
+                },
+                {
+                  "key": "professionalId",
+                  "value": "{{professionalId2}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const days = res.days || [];",
+                  "const day = days.find(d => d.date === \"2027-01-07\");",
+                  "const slots = (day && day.slots) || [];",
+                  "const s10 = slots.find(s => s.startsAt === 1799326800000);",
+                  "pm.test(\"Slot 10:00 livre para o profissional 2\", () => { pm.expect(s10).to.not.be.undefined; if (s10) pm.expect(s10.free).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-29R-05 — Criar 07/01 10:00 com profissional 2 → 201 (a correção)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments"
+              ],
+              "query": []
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\\\"startsAt\\\": \\\"2027-01-07T10:00:00-03:00\\\", \\\"clientId\\\": \\\"{{clientId}}\\\", \\\"professionalId\\\": \\\"{{professionalId2}}\\\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200/201\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const a = res.data || res.appointment || res;",
+                  "if (a && a.id) pm.collectionVariables.set(\"appointmentIdR2\", a.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-29R-06 — Availability 07/01 sem filtro: 10:00 ocupado, ninguém livre",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/availability?from=2027-01-07&to=2027-01-07",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2027-01-07"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-07"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const days = res.days || [];",
+                  "const day = days.find(d => d.date === \"2027-01-07\");",
+                  "const slots = (day && day.slots) || [];",
+                  "const s10 = slots.find(s => s.startsAt === 1799326800000);",
+                  "pm.test(\"Slot 10:00 não está mais livre\", () => { pm.expect(s10).to.not.be.undefined; if (s10) pm.expect(s10.free).to.be.false; });",
+                  "pm.test(\"Ninguém livre\", () => { pm.expect(s10).to.not.be.undefined; if (s10) { pm.expect(s10.professionalIds).to.be.an(\"array\"); pm.expect(s10.professionalIds).to.have.lengthOf(0); } });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-29R-07 — Cancelar o agendamento do profissional 1",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/appointments/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments",
+                "cancel"
+              ],
+              "query": []
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\\\"id\\\": \\\"{{appointmentIdR1}}\\\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-29R-08 — Cancelar o agendamento do profissional 2",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/appointments/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments",
+                "cancel"
+              ],
+              "query": []
+            },
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\\\"id\\\": \\\"{{appointmentIdR2}}\\\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-29R-09 — Availability 07/01 sem filtro: 10:00 livre de novo",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/availability?from=2027-01-07&to=2027-01-07",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2027-01-07"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-07"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const days = res.days || [];",
+                  "const day = days.find(d => d.date === \"2027-01-07\");",
+                  "const slots = (day && day.slots) || [];",
+                  "const s10 = slots.find(s => s.startsAt === 1799326800000);",
+                  "pm.test(\"Slot 10:00 livre de novo\", () => { pm.expect(s10).to.not.be.undefined; if (s10) pm.expect(s10.free).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "apikey",
+    "apikey": {
+      "in": "header",
+      "key": "x-api-key",
+      "value": "{{apiKey}}"
+    }
+  }
+}
