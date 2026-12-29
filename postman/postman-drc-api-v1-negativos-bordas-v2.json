@@ -1,0 +1,798 @@
+{
+  "info": {
+    "name": "DRC Global — API v1 (Radar Pet) — Negativos e Bordas",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": {
+      "in": "header",
+      "key": "x-api-key",
+      "value": "{{apiKey}}"
+    }
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://drcglobal.com.br/api/v1",
+      "description": "URL base da API (e-mail do Denis)."
+    },
+    {
+      "key": "apiKey",
+      "value": "",
+      "description": "Chave de teste exclusiva da Radar Pet (válida até 05/01/2027 23:59:59). Cole aqui."
+    },
+    {
+      "key": "clientId",
+      "value": "",
+      "description": "Preenchido pelo CT-API-00 (cliente TESTE do Denis)."
+    },
+    {
+      "key": "professionalId",
+      "value": "",
+      "description": "Preenchido pelo CT-API-00 (primeiro profissional)."
+    },
+    {
+      "key": "serviceId",
+      "value": "",
+      "description": "Preenchido pelo CT-API-00 (primeiro serviço)."
+    },
+    {
+      "key": "appointmentId",
+      "value": "",
+      "description": "Preenchido pelo CT-API-07."
+    },
+    {
+      "key": "appointmentId2",
+      "value": "",
+      "description": "Preenchido pelo CT-API-09."
+    },
+    {
+      "key": "clientId2",
+      "value": "",
+      "description": "Preenchido pelo CT-API-16."
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Preparação",
+      "item": [
+        {
+          "name": "CT-API-00 — Achar o cliente TESTE (salva clientId)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/clients?search=TESTE&limit=50",
+            "description": "Busca o cliente TESTE criado pelo Denis e salva o id na variável clientId."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"ok é true\", function () { pm.expect(pm.response.json().ok).to.be.true; });",
+                  "var j = pm.response.json();",
+                  "var c = (j.clients || []).find(function (x) { return (x.name || \"\").indexOf(\"TESTE\") !== -1; });",
+                  "pm.test(\"Cliente TESTE existe\", function () { pm.expect(c).to.not.be.undefined; });",
+                  "if (c) { pm.collectionVariables.set(\"clientId\", c.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-00 — Listar profissionais (salva professionalId)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/professionals",
+            "description": "Salva o id do primeiro profissional na variável professionalId, usado nos testes de conflito."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"ok é true\", function () { pm.expect(pm.response.json().ok).to.be.true; });",
+                  "var j = pm.response.json();",
+                  "var list = j.professionals || j.data || [];",
+                  "pm.test(\"Tem ao menos 1 profissional\", function () { pm.expect(list.length).to.be.above(0); });",
+                  "if (list.length) { pm.collectionVariables.set(\"professionalId\", list[0].id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-00 — Listar serviços (salva serviceId)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/services",
+            "description": "Salva o id do primeiro serviço e confere se os serviços trazem priceCents (onde vive o R$ 1,00)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"ok é true\", function () { pm.expect(pm.response.json().ok).to.be.true; });",
+                  "var j = pm.response.json();",
+                  "var list = j.services || j.data || [];",
+                  "pm.test(\"Tem ao menos 1 serviço\", function () { pm.expect(list.length).to.be.above(0); });",
+                  "if (list.length) { pm.collectionVariables.set(\"serviceId\", list[0].id); }",
+                  "pm.test(\"Serviços têm priceCents\", function () { if (list.length) { pm.expect(list[0]).to.have.property(\"priceCents\"); } });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 Criar agendamento — Negativos",
+      "item": [
+        {
+          "name": "CT-API-01 — Criar sem startsAt → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments",
+            "description": "startsAt é obrigatório. Sem ele, a API deve devolver 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clientId\": \"{{clientId}}\", \"durationMin\": 30, \"notes\": \"TESTE - sem startsAt\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-02 — Criar sem clientId e sem clientName → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments",
+            "description": "É preciso clientId de cliente existente OU clientName. Sem nenhum dos dois, 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startsAt\": \"2027-01-06T10:00:00-03:00\", \"durationMin\": 30}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-03 — Criar com clientId inexistente → 400 ou 404",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments",
+            "description": "clientId tem que ser de um cliente existente.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startsAt\": \"2027-01-06T10:00:00-03:00\", \"clientId\": \"cli_inexistente_teste\", \"durationMin\": 30}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400/404\", function () { pm.expect(pm.response.code).to.be.oneOf([400, 404]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-04 — Criar com durationMin 601 → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments",
+            "description": "durationMin vai de 5 a 600 (documentação do Denis). 601 deve ser rejeitado.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startsAt\": \"2027-01-06T10:00:00-03:00\", \"clientId\": \"{{clientId}}\", \"durationMin\": 601}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-05 — Criar com notes acima de 1000 caracteres → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments",
+            "description": "notes tem limite de 1000 caracteres.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startsAt\": \"2027-01-06T10:00:00-03:00\", \"clientId\": \"{{clientId}}\", \"durationMin\": 30, \"notes\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-06 — Criar no passado → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments",
+            "description": "Agendamento no passado deve ser rejeitado. Se voltar 201, é um achado para o Denis.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startsAt\": \"2026-12-01T09:00:00-03:00\", \"clientId\": \"{{clientId}}\", \"durationMin\": 30}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Criar agendamento — Conflito",
+      "item": [
+        {
+          "name": "CT-API-07 — Criar com profissional 06/01 10:00 → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments",
+            "description": "Cria o agendamento base do teste de conflito e salva o id em appointmentId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startsAt\": \"2027-01-06T10:00:00-03:00\", \"clientId\": \"{{clientId}}\", \"professionalId\": \"{{professionalId}}\", \"durationMin\": 30, \"notes\": \"TESTE - conflito A\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200/201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "try { var j = pm.response.json();",
+                  "  var id = j.appointment && j.appointment.id || j.data && j.data.id || j.id;",
+                  "  if (id) { pm.collectionVariables.set(\"appointmentId\", id); }",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-08 — Criar de novo mesmo horário + mesmo profissional → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments",
+            "description": "Mesmo horário e mesmo profissional: conflito de horário, 409 (documentado pelo Denis).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startsAt\": \"2027-01-06T10:00:00-03:00\", \"clientId\": \"{{clientId}}\", \"professionalId\": \"{{professionalId}}\", \"durationMin\": 30, \"notes\": \"TESTE - conflito B\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", function () { pm.expect(pm.response.code).to.be.oneOf([409]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-09 — Criar mesmo horário SEM profissional → 409 (conflito sem profissional — confirmado)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments",
+            "description": "CONFIRMADO 29/12: a API CHECA conflito mesmo sem professionalId — voltou 409. A hipótese do repositório estava errada (boa notícia: a API é mais rigorosa). Como não cria agendamento, não salva appointmentId2.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startsAt\": \"2027-01-06T10:00:00-03:00\", \"clientId\": \"{{clientId}}\", \"durationMin\": 30, \"notes\": \"TESTE - sem profissional\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", function () { pm.expect(pm.response.code).to.be.oneOf([409]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-10 — Cancelar o agendamento do passo 07",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments/cancel",
+            "description": "Limpeza do teste de conflito.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id\": \"{{appointmentId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"ok é true\", function () { pm.expect(pm.response.json().ok).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-12 — Cancelar agendamento já cancelado → 200 (idempotente — confirmado)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments/cancel",
+            "description": "CONFIRMADO 29/12: cancelar um agendamento já cancelado devolve 200 — o cancelamento é idempotente. A expectativa antiga (400/404) estava errada.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id\": \"{{appointmentId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(\"ok é true\", function () { pm.expect(pm.response.json().ok).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Cancelar e Clientes — Negativos",
+      "item": [
+        {
+          "name": "CT-API-13 — Cancelar com id inexistente → 400 ou 404",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments/cancel",
+            "description": "Cancelar um id que não existe deve dar erro.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id\": \"apt_inexistente_teste\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400/404\", function () { pm.expect(pm.response.code).to.be.oneOf([400, 404]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-14 — Criar cliente sem name → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/clients",
+            "description": "name é obrigatório (2 a 120 caracteres).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"phone\": \"11999998888\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-15 — Criar cliente com name de 1 caractere → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/clients",
+            "description": "name mínimo é 2 caracteres.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"X\", \"phone\": \"11999998888\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-16 — Criar cliente com telefone novo → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/clients",
+            "description": "Cria o cliente base do teste de reuso e salva o id em clientId2.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"TESTE REUSO\", \"phone\": \"11988887777\", \"email\": \"teste-reuso@radarpet.test\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200/201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "try { var j = pm.response.json();",
+                  "  var id = j.client && j.client.id || j.data && j.data.id || j.id;",
+                  "  if (id) { pm.collectionVariables.set(\"clientId2\", id); }",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-17 — Criar cliente com o MESMO telefone → reutiliza",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/clients",
+            "description": "A documentação diz que o cliente é reutilizado quando o telefone já existe. O id devolvido tem que ser o mesmo do passo 16, não um cliente novo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"TESTE REUSO 2\", \"phone\": \"11988887777\", \"email\": \"teste-reuso@radarpet.test\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200/201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "var j = pm.response.json();",
+                  "var id = (j.client && j.client.id) || (j.data && j.data.id) || j.id;",
+                  "pm.test(\"Reutilizou o mesmo cliente (mesmo id)\", function () { pm.expect(id).to.eql(pm.collectionVariables.get(\"clientId2\")); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Consultas — Bordas",
+      "item": [
+        {
+          "name": "CT-API-18 — Availability com from maior que to → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/availability?from=2027-01-10&to=2027-01-05",
+            "description": "Período invertido deve ser rejeitado."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-19 — Availability com período maior que 31 dias → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/availability?from=2027-01-05&to=2027-02-20",
+            "description": "Período máximo é 31 dias (documentação do Denis)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-20 — Appointments com limit 501 → 400 ou até 500 itens",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/appointments?limit=501",
+            "description": "limit máximo é 500. Ou rejeita (400) ou corta em 500."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 ou 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 400]); });",
+                  "if (pm.response.code === 200) { pm.test(\"No máximo 500 itens\", function () { var j = pm.response.json(); var list = j.appointments || j.data || []; pm.expect(list.length).to.be.at.most(500); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-21 — Logs com limit 201 → 400 ou até 200 itens",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/logs?limit=201",
+            "description": "limit máximo é 200. Ou rejeita (400) ou corta em 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 ou 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 400]); });",
+                  "if (pm.response.code === 200) { pm.test(\"No máximo 200 itens\", function () { var j = pm.response.json(); var list = j.logs || j.data || []; pm.expect(list.length).to.be.at.most(200); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

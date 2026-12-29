@@ -1,0 +1,1063 @@
+{
+  "info": {
+    "_postman_id": "drc-api-v1-parte-5",
+    "name": "DRC Global — API v1 (Radar Pet) — Parte 5 — Integração e Bordas Finais (corrigida)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": {
+      "in": "header",
+      "key": "x-api-key",
+      "value": "{{apiKey}}"
+    }
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://drcglobal.com.br/api/v1"
+    },
+    {
+      "key": "apiKey",
+      "value": ""
+    },
+    {
+      "key": "clientId",
+      "value": ""
+    },
+    {
+      "key": "professionalId",
+      "value": ""
+    },
+    {
+      "key": "apptX",
+      "value": ""
+    },
+    {
+      "key": "apptY",
+      "value": ""
+    },
+    {
+      "key": "apptZ",
+      "value": ""
+    },
+    {
+      "key": "apptW",
+      "value": ""
+    },
+    {
+      "key": "orderW",
+      "value": ""
+    },
+    {
+      "key": "pastHour",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Preparação",
+      "item": [
+        {
+          "name": "CT-API-00 — Achar o cliente TESTE (salva clientId)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients?search=TESTE&limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "TESTE"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const list = res.data || res.clients || [];",
+                  "const t = list.find(c => (c.name || \"\").includes(\"TESTE\"));",
+                  "pm.test(\"Cliente TESTE existe\", () => pm.expect(t).to.not.be.undefined);",
+                  "if (t) pm.collectionVariables.set(\"clientId\", t.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-00 — Listar profissionais (salva professionalId)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/professionals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "professionals"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const list = res.data || res.professionals || [];",
+                  "pm.test(\"Tem ao menos 1 profissional\", () => pm.expect(list.length).to.be.above(0));",
+                  "if (list[0]) pm.collectionVariables.set(\"professionalId\", list[0].id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "13 Disponibilidade x Agendamento",
+      "item": [
+        {
+          "name": "CT-API-48a — Availability 08/01: slot 10:00 livre",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/availability?from=2027-01-08&to=2027-01-08",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2027-01-08"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-08"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const days = res.days || [];",
+                  "const day = days.find(d => d.date === \"2027-01-08\");",
+                  "const slots = (day && day.slots) || [];",
+                  "const s10 = slots.find(s => s.startsAt === 1799413200000);",
+                  "pm.test(\"Slot 10:00 existe e está livre\", () => { pm.expect(s10).to.not.be.undefined; if (s10) pm.expect(s10.free).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-48b — Criar agendamento 08/01 10:00",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startsAt\": \"2027-01-08T10:00:00-03:00\", \"clientId\": \"{{clientId}}\", \"professionalId\": \"{{professionalId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200/201\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const a = res.data || res.appointment || res;",
+                  "if (a && a.id) pm.collectionVariables.set(\"apptX\", a.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-48c — Availability 08/01: slot 10:00 ocupado",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/availability?from=2027-01-08&to=2027-01-08",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2027-01-08"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-08"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const days = res.days || [];",
+                  "const day = days.find(d => d.date === \"2027-01-08\");",
+                  "const slots = (day && day.slots) || [];",
+                  "const s10 = slots.find(s => s.startsAt === 1799413200000);",
+                  "pm.test(\"Slot 10:00 não está mais livre\", () => { pm.expect(s10).to.not.be.undefined; if (s10) pm.expect(s10.free).to.be.false; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-48d — Cancelar o agendamento",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/appointments/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments",
+                "cancel"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id\": \"{{apptX}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-48e — Availability 08/01: slot 10:00 livre de novo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/availability?from=2027-01-08&to=2027-01-08",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2027-01-08"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-08"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const days = res.days || [];",
+                  "const day = days.find(d => d.date === \"2027-01-08\");",
+                  "const slots = (day && day.slots) || [];",
+                  "const s10 = slots.find(s => s.startsAt === 1799413200000);",
+                  "pm.test(\"Slot 10:00 livre de novo\", () => { pm.expect(s10).to.not.be.undefined; if (s10) pm.expect(s10.free).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-49 — Availability com durationMin 60 → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/availability?from=2027-01-08&to=2027-01-08&durationMin=60",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2027-01-08"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-08"
+                },
+                {
+                  "key": "durationMin",
+                  "value": "60"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "14 Logs e Clientes",
+      "item": [
+        {
+          "name": "CT-API-50 — Logs registram as ações → 200 e não vazio",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/logs?limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const list = res.data || res.logs || [];",
+                  "pm.test(\"Tem ao menos 1 log\", () => pm.expect(list.length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-51a — Criar cliente com e-mail → 201",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"TESTE EMAIL\", \"phone\": \"11999999996\", \"email\": \"teste@email.com\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200/201\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-51b — Buscar cliente por nome: e-mail salvo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients?search=TESTE EMAIL&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "TESTE EMAIL"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const list = res.data || res.clients || [];",
+                  "const t = list.find(c => (c.name || \"\").includes(\"TESTE EMAIL\"));",
+                  "pm.test(\"Cliente encontrado com e-mail\", () => { pm.expect(t).to.not.be.undefined; if (t) pm.expect(t.email).to.eql(\"teste@email.com\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-52 — Mesmo nome, telefone diferente → novo cliente",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"TESTE API\", \"phone\": \"11999999995\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200/201\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "const c = res.data || res.client || res;",
+                  "pm.test(\"Id diferente do cliente TESTE original\", () => pm.expect(c.id).to.not.eql(\"cli_my819gtv71ce0d65571c\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "15 Agendamento — Detalhes",
+      "item": [
+        {
+          "name": "CT-API-53a — Criar agendamento com notes",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startsAt\": \"2027-01-08T17:00:00-03:00\", \"clientId\": \"{{clientId}}\", \"professionalId\": \"{{professionalId}}\", \"notes\": \"TESTE notes\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200/201\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const a = res.data || res.appointment || res;",
+                  "if (a && a.id) pm.collectionVariables.set(\"apptY\", a.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-53b — Listar por cliente: notes salvo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/appointments?clientId={{clientId}}&limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments"
+              ],
+              "query": [
+                {
+                  "key": "clientId",
+                  "value": "{{clientId}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const list = res.data || res.appointments || [];",
+                  "const mine = list.find(a => a.id === pm.collectionVariables.get(\"apptY\"));",
+                  "pm.test(\"Agendamento encontrado com notes\", () => { pm.expect(mine).to.not.be.undefined; if (mine) pm.expect(mine.notes).to.eql(\"TESTE notes\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-53c — Cancelar o agendamento",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/appointments/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments",
+                "cancel"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id\": \"{{apptY}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-54a — Criar hoje em horário passado → 400",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startsAt\": \"{{pastHour}}\", \"clientId\": \"{{clientId}}\", \"professionalId\": \"{{professionalId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"pastHour\", new Date(Date.now() - 3600000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 400 (passado deve ser rejeitado)\", () => pm.response.to.have.status(400));",
+                  "const a = res.data || res.appointment || res;",
+                  "if (a && a.id) pm.collectionVariables.set(\"apptZ\", a.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-54b — Cancelar se tiver sido criado (limpeza)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/appointments/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments",
+                "cancel"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id\": \"{{apptZ}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 ou 400\", () => pm.expect(pm.response.code).to.be.oneOf([200, 400]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "16 Integração Agendamento x Ordem",
+      "item": [
+        {
+          "name": "CT-API-55a — Criar agendamento para vincular",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startsAt\": \"2027-01-09T10:00:00-03:00\", \"clientId\": \"{{clientId}}\", \"professionalId\": \"{{professionalId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200/201\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const a = res.data || res.appointment || res;",
+                  "if (a && a.id) pm.collectionVariables.set(\"apptW\", a.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-55b — Criar ordem vinculada ao agendamento",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workshop/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "workshop",
+                "orders"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clientName\": \"TESTE API\", \"clientPhone\": \"5511999999999\", \"vehicle\": \"TESTE Modelo\", \"vehicleYear\": \"2020\", \"plate\": \"TST0A03\", \"serviceName\": \"Revisão completa\", \"symptom\": \"TESTE vínculo\", \"partsCents\": 10000, \"laborCents\": 5000, \"warranty\": \"90 dias\", \"date\": \"2027-01-09\", \"time\": \"10:00\", \"appointmentId\": \"{{apptW}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200/201\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);",
+                  "const o = res.data || res.order || res;",
+                  "if (o && o.id) pm.collectionVariables.set(\"orderW\", o.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-55c — Consultar ordem: appointmentId vinculado",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workshop/orders/{{orderW}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "workshop",
+                "orders",
+                "{{orderW}}"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const o = res.data || res.order || res;",
+                  "pm.test(\"Ordem vinculada ao agendamento\", () => pm.expect(o.appointmentId).to.eql(pm.collectionVariables.get(\"apptW\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-55d — Cancelar a ordem (limpeza)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workshop/orders/{{orderW}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "workshop",
+                "orders",
+                "{{orderW}}",
+                "cancel"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"message\": \"TESTE limpeza\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-55e — Cancelar o agendamento (limpeza)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/appointments/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments",
+                "cancel"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id\": \"{{apptW}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-56 — Appointments com status + profissional → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/appointments?status=CANCELED&professionalId={{professionalId}}&limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "CANCELED"
+                },
+                {
+                  "key": "professionalId",
+                  "value": "{{professionalId}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok é true\", () => pm.expect(res.ok).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-57 — Buscar cliente por telefone → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients?search=11988887777&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "11988887777"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const list = res.data || res.clients || [];",
+                  "pm.test(\"Achou o cliente TESTE REUSO\", () => pm.expect(list.length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
